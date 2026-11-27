@@ -4,88 +4,885 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Mail Merge Machine — free Google Sheets tool</title>
+<meta name="description" content="One letter, personalized for every customer on your list — previewed first, drafted into your own Gmail. Free Google Sheets + Apps Script tool from Build It With AI, Episode 17.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='12' width='56' height='40' rx='4' fill='%23ffffff' stroke='%232a5db0' stroke-width='4' stroke-dasharray='7 5'/%3E%3Cpath d='M8 16l24 18 24-18' fill='none' stroke='%23d6453d' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='48' cy='42' r='6' fill='none' stroke='%234a4f57' stroke-width='2.5'/%3E%3C/svg%3E">
+<!-- IDENTITY: "Post Office / Envelope" — airmail paper, envelopes with flaps, scalloped postage stamps, circular postmarks,
+     airmail chevron borders, a sorting rack. (11-27 identity rule) -->
 <style>
-  :root { --ink:#262226; --paper:#FAF8F2; --maroon:#7A2433; --pine:#2F5D46; --line:#e5ddd2; }
-  * { box-sizing:border-box; margin:0; }
-  body { background:var(--paper); color:var(--ink); font:17px/1.55 Georgia, 'Times New Roman', serif; padding:16px; }
-  main { max-width:860px; margin:40px auto; }
-  .kicker { font-family:Verdana, sans-serif; font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--pine); }
-  h1 { font-size:44px; line-height:1.1; margin:10px 0 14px; color:var(--maroon); }
-  .lede { font-size:20px; margin-bottom:26px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:22px 26px; margin:18px 0; }
-  h2 { font-family:Verdana, sans-serif; font-size:14px; letter-spacing:.08em; text-transform:uppercase; color:var(--maroon); margin-bottom:10px; }
-  ol,ul { padding-left:22px; } li { margin:7px 0; }
-  code { font-family:Menlo, Consolas, monospace; font-size:14px; background:#f2ede3; padding:1px 5px; border-radius:4px; }
-  .btn { display:inline-block; background:var(--maroon); color:#fff; font-family:Verdana, sans-serif; font-size:15px; padding:13px 22px; border-radius:8px; text-decoration:none; margin:6px 10px 6px 0; }
-  .btn.alt { background:var(--pine); }
-  .foot { font-size:14px; color:#6e675c; margin-top:28px; }
-  .loud { border-left:4px solid var(--maroon); padding-left:14px; }
-  @media (max-width:600px){ h1{font-size:32px} .lede{font-size:18px} }
+:root{
+  --bg:#eef2f7; --paper:#ffffff; --paper-2:#f6f8fb; --ink:#1d2330; --mute:#565e6e; --dim:#8590a2; --line:#d9e0ea; --line-2:#e8edf3;
+  --red:#c8392f; --red-ink:#b0302a; --blue:#2a5db0; --blue-ink:#234e96; --pm:#4a4f57; --stamp:#f5e7d0;
+  --good:#1f7a4d; --good-bg:#e3f3ea; --warn:#9a5b08; --warn-bg:#fbefdc; --bad:#b0302a; --bad-bg:#fbe7e5;
+  --shadow:0 1px 1px rgba(29,35,48,.05),0 10px 26px -14px rgba(29,35,48,.28);
+  --chev:repeating-linear-gradient(-45deg,var(--red) 0 12px,var(--paper) 12px 20px,var(--blue) 20px 32px,var(--paper) 32px 40px);
+  --f:"Helvetica Neue",Helvetica,Arial,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --s:"Iowan Old Style","Charter","Bitstream Charter","Sitka Text",Cambria,Georgia,serif;
+  --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#11151c; --paper:#1a2029; --paper-2:#151a22; --ink:#e8ecf2; --mute:#a7b0bf; --dim:#717c8e; --line:#2a3240; --line-2:#222936;
+  --red:#ef6b60; --red-ink:#ff8a7f; --blue:#6f9cf0; --blue-ink:#8db1f5; --pm:#aab2c0; --stamp:#3a3226;
+  --good:#4cc68a; --good-bg:#112a1e; --warn:#eaa54f; --warn-bg:#2e2010; --bad:#ff8a7f; --bad-bg:#331716;
+  --shadow:0 1px 1px rgba(0,0,0,.3),0 12px 30px -14px rgba(0,0,0,.7);}}
+:root[data-theme=dark]{
+  --bg:#11151c; --paper:#1a2029; --paper-2:#151a22; --ink:#e8ecf2; --mute:#a7b0bf; --dim:#717c8e; --line:#2a3240; --line-2:#222936;
+  --red:#ef6b60; --red-ink:#ff8a7f; --blue:#6f9cf0; --blue-ink:#8db1f5; --pm:#aab2c0; --stamp:#3a3226;
+  --good:#4cc68a; --good-bg:#112a1e; --warn:#eaa54f; --warn-bg:#2e2010; --bad:#ff8a7f; --bad-bg:#331716;
+  --shadow:0 1px 1px rgba(0,0,0,.3),0 12px 30px -14px rgba(0,0,0,.7);}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);-webkit-font-smoothing:antialiased}
+a{color:var(--blue-ink)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+@media(min-width:760px){.wrap{padding:0 28px}}
+/* airmail top stripe + brand bar */
+.stripe{height:8px;background:var(--chev)}
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:58px}
+.pmark{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--pm);display:grid;place-items:center;position:relative;color:var(--pm);font:800 9px var(--f);letter-spacing:.06em}
+.pmark:after{content:"";position:absolute;left:30px;top:9px;width:22px;height:14px;background:repeating-linear-gradient(0deg,var(--pm) 0 2px,transparent 2px 5px);opacity:.75}
+.brand{font:700 16.5px var(--s);letter-spacing:-.005em;white-space:nowrap;margin-left:14px}
+.pill{font:700 11.5px var(--f);letter-spacing:.04em;color:var(--good);border:1px solid color-mix(in srgb,var(--good) 35%,var(--line));border-radius:999px;padding:5px 10px;white-space:nowrap}
+.sp{flex:1}
+.lnk{color:var(--mute);text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+.lnk:hover{color:var(--ink)}
+.tbtn{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 10px;font:700 14px var(--f);cursor:pointer}
+@media(max-width:700px){.hide-s{display:none}}
+/* hero */
+.hero{display:grid;gap:30px;align-items:center;padding:40px 0 30px}
+@media(min-width:920px){.hero{grid-template-columns:1.1fr 1fr}}
+.kicker{font:800 12px var(--f);letter-spacing:.18em;text-transform:uppercase;color:var(--red-ink)}
+h1{font:700 clamp(32px,4.8vw,52px)/1.05 var(--s);letter-spacing:-.02em;margin:12px 0 14px}
+h1 em{font-style:italic;color:var(--blue-ink)}
+.lede{font:400 18.5px/1.55 var(--s);color:var(--mute);margin:0 0 22px;max-width:56ch}
+.lede em{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;appearance:none;border:0;border-radius:8px;padding:12px 18px;font:800 14.5px var(--f);letter-spacing:.02em;cursor:pointer;text-decoration:none;transition:transform .1s,box-shadow .15s}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 8px 18px -10px var(--red)}
+.btn.blue{background:var(--blue);color:#fff;box-shadow:0 8px 18px -10px var(--blue)}
+:root[data-theme=dark] .btn.red,:root[data-theme=dark] .btn.blue{color:#0f1218}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.red,:root:not([data-theme=light]) .btn.blue{color:#0f1218}}
+.btn.ghost{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.ctas{display:flex;flex-wrap:wrap;gap:10px}
+/* the big envelope */
+.env{position:relative;max-width:470px;width:100%;justify-self:center;aspect-ratio:1.6;background:var(--paper);border-radius:6px;box-shadow:var(--shadow);padding:12px}
+.env .edge{position:absolute;inset:0;border-radius:6px;padding:9px;background:var(--chev);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.env .flap{position:absolute;left:9px;right:9px;top:9px;height:46%;background:linear-gradient(to bottom right,transparent 49.6%,var(--line) 50%,transparent 50.4%) left/50% 100% no-repeat,linear-gradient(to bottom left,transparent 49.6%,var(--line) 50%,transparent 50.4%) right/50% 100% no-repeat}
+.stampbox{position:absolute;right:26px;top:24px;width:86px;height:104px;padding:6px;transform:rotate(3deg);
+  background:radial-gradient(circle,transparent 2.7px,var(--stamp) 3.2px) -5px -5px/10px 10px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.12))}
+.stampbox .art{height:100%;background:linear-gradient(180deg,color-mix(in srgb,var(--blue) 16%,var(--stamp)),var(--stamp));box-shadow:inset 0 0 0 4px var(--stamp),inset 0 0 0 5.5px color-mix(in srgb,var(--blue) 60%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:9px 4px}
+.stampbox .art b{font:900 22px var(--s);color:var(--blue-ink);line-height:1}
+.stampbox .art span{font:800 8px var(--f);letter-spacing:.14em;color:var(--red-ink)}
+.stampbox svg{display:block}
+.postmark{position:absolute;right:100px;top:40px;width:92px;height:92px;border-radius:50%;border:2px solid var(--pm);color:var(--pm);display:grid;place-items:center;text-align:center;font:800 9.5px/1.25 var(--f);letter-spacing:.1em;text-transform:uppercase;transform:rotate(-12deg);opacity:.85}
+.postmark:before{content:"";position:absolute;inset:6px;border-radius:50%;border:1px dashed var(--pm);opacity:.6}
+.postmark i{font-style:normal;display:block;font-size:13px;letter-spacing:.04em}
+.waves{position:absolute;right:14px;top:62px;width:96px;height:34px;background:repeating-linear-gradient(0deg,var(--pm) 0 2px,transparent 2px 8px);opacity:.38;-webkit-mask:linear-gradient(90deg,#000 60%,transparent);mask:linear-gradient(90deg,#000 60%,transparent)}
+.addr{position:absolute;left:38px;bottom:30px;right:40px;font:400 15px/1.45 var(--s);color:var(--ink)}
+.addr .to{font:800 10.5px var(--f);letter-spacing:.16em;color:var(--dim);text-transform:uppercase;margin-bottom:4px}
+.addr .big{font:700 clamp(22px,3vw,30px)/1.1 var(--s);letter-spacing:-.01em}
+.addr .row{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font:700 12.5px var(--f);color:var(--mute)}
+.addr .row b{color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:520px){.env{aspect-ratio:auto;min-height:300px}.postmark{right:auto;left:22px;top:22px;width:80px;height:80px}.waves{display:none}}
+/* sections */
+.sec{display:flex;align-items:baseline;gap:12px;margin:46px 0 14px}
+.sec h2{margin:0;font:700 26px var(--s);letter-spacing:-.015em}
+.sec .tag{font:800 11px var(--f);letter-spacing:.16em;text-transform:uppercase;color:var(--red-ink);border:1.5px solid currentColor;border-radius:4px;padding:2px 7px;transform:rotate(-2deg)}
+.sec .why{margin-left:auto;color:var(--dim);font-size:13px;text-align:right}
+@media(max-width:640px){.sec{flex-wrap:wrap}.sec .why{margin-left:0;text-align:left;width:100%}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
+/* demo intake: two envelopes to drop into */
+.desk{padding:18px;position:relative}
+.desk:before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--chev);border-radius:8px 8px 0 0}
+.slots{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin-top:6px}
+@media(min-width:760px){.slots{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.drop{position:relative;display:flex;gap:14px;align-items:center;padding:16px;border:2px dashed color-mix(in srgb,var(--blue) 40%,var(--line));border-radius:8px;background:var(--paper-2);cursor:pointer;transition:border-color .15s,background .15s;min-height:104px}
+.drop:hover,.drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--paper))}
+.drop.loaded{border-style:solid;border-color:color-mix(in srgb,var(--good) 50%,var(--line))}
+.drop .mini{flex:none;width:52px;height:36px;border:1.5px solid var(--pm);border-radius:3px;position:relative;background:var(--paper)}
+.drop .mini:before{content:"";position:absolute;left:2px;right:2px;top:2px;height:16px;background:linear-gradient(to bottom right,transparent 48%,var(--pm) 50%,transparent 52%) left/50% 100% no-repeat,linear-gradient(to bottom left,transparent 48%,var(--pm) 50%,transparent 52%) right/50% 100% no-repeat}
+.drop .mini:after{content:"";position:absolute;right:3px;top:3px;width:9px;height:11px;background:var(--red)}
+.drop h3{margin:0;font:700 16px var(--s)}
+.drop .hint{color:var(--mute);font-size:13px}
+.drop .cols{font:12px var(--m);color:var(--dim);margin-top:2px}
+.drop .state{font:700 12.5px var(--f);color:var(--good);margin-top:4px}
+.drop .state:empty{display:none}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:focus-within{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+details.paste{margin-top:6px} details.paste summary{cursor:pointer;color:var(--mute);font-size:13px;font-weight:700}
+details.paste textarea{width:100%;min-height:110px;margin-top:8px;font:12.5px/1.45 var(--m);color:var(--ink);background:var(--paper-2);border:1px solid var(--line);border-radius:6px;padding:10px;resize:vertical}
+.dials{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+@media(min-width:900px){.dials{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.dial{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--paper-2);display:flex;flex-direction:column;gap:3px;min-width:0}
+.dial label{font:800 10.5px var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.dial select,.dial input[type=text],.dial input[type=number]{font:700 14.5px var(--f);color:var(--ink);background:transparent;border:0;border-bottom:1px dashed var(--line);padding:3px 0;outline:0;width:100%;min-width:0;border-radius:0}
+.dial select option{color:#111;background:#fff}
+.dial .ck{display:flex;align-items:center;gap:8px;font:700 14px var(--f);padding:3px 0}
+.dial .ck input{width:18px;height:18px;accent-color:var(--red)}
+.dial:focus-within{border-color:var(--blue)}
+.dial small{color:var(--dim);font-size:11.5px;line-height:1.3}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.desk .note{margin-top:10px}
+.note{color:var(--dim);font-size:13px}
+.err{display:none;margin-top:12px;padding:10px 14px;border-radius:6px;background:var(--warn-bg);color:var(--warn);font-weight:700;font-size:14px}
+/* results */
+.empty{margin-top:18px;padding:34px 18px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:8px;background:var(--paper-2)}
+.empty b{display:block;color:var(--ink);font:700 18px var(--s);margin-bottom:4px}
+.hidden{display:none}
+.banner{display:none;gap:16px;align-items:center;margin:22px 0 14px;padding:16px 18px;border-radius:8px;border:1.5px solid}
+.banner .seal{flex:none;width:58px;height:58px;border-radius:50%;border:2.5px solid currentColor;display:grid;place-items:center;font:900 10px/1.1 var(--f);letter-spacing:.08em;text-align:center;transform:rotate(-10deg)}
+.banner h2{margin:0;font:800 19px var(--f);letter-spacing:.02em}
+.banner p{margin:3px 0 0;color:var(--mute)}
+.banner.bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 40%,transparent);color:var(--bad)}
+.banner.good{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 40%,transparent);color:var(--good)}
+.banner.warn{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 40%,transparent);color:var(--warn)}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:900px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{padding:14px 16px;position:relative;overflow:hidden;min-width:0}
+.kpi .k{font:800 10.5px var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.kpi .v{font:700 clamp(24px,3vw,32px) var(--s);letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .d{color:var(--mute);font-size:13px}
+.kpi.red .v{color:var(--red-ink)} .kpi.blue .v{color:var(--blue-ink)}
+/* sorting rack */
+.rack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border:2px solid var(--pm);border-radius:6px;overflow:hidden;background:var(--paper-2);margin-top:14px}
+.hole{padding:12px 10px 10px;border-right:2px solid var(--pm);display:flex;flex-direction:column;gap:8px;min-width:0}
+.hole:last-child{border-right:0}
+.hole .lab{font:800 10.5px var(--f);letter-spacing:.14em;text-transform:uppercase;text-align:center;padding:4px 0;border-radius:3px;background:var(--paper);border:1px solid var(--line)}
+.hole .n{font:700 26px var(--s);text-align:center;font-variant-numeric:tabular-nums}
+.pile{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-content:flex-end;min-height:64px}
+.pile i{width:18px;height:12px;border-radius:2px;border:1px solid var(--pm);background:var(--paper);position:relative}
+.pile i:after{content:"";position:absolute;left:1px;right:1px;top:1px;height:5px;background:linear-gradient(to bottom right,transparent 45%,var(--pm) 50%,transparent 55%) left/50% 100% no-repeat,linear-gradient(to bottom left,transparent 45%,var(--pm) 50%,transparent 55%) right/50% 100% no-repeat;opacity:.6}
+.h-draft .lab{color:var(--blue-ink)} .h-draft .pile i{border-color:var(--blue)}
+.h-sent .lab{color:var(--good)} .h-sent .pile i{border-color:var(--good)}
+.h-held .lab{color:var(--warn)} .h-held .pile i{border-color:var(--warn)}
+.h-skip .lab{color:var(--mute)} .h-skip .pile i{opacity:.55}
+.h-ref .lab{color:var(--red-ink)} .h-ref .pile i{border-color:var(--red);background:color-mix(in srgb,var(--red) 18%,var(--paper))}
+@media(max-width:640px){.rack{grid-template-columns:repeat(5,minmax(0,1fr))}.hole{padding:8px 4px}.hole .lab{font-size:8.5px;letter-spacing:.06em}.hole .n{font-size:20px}.pile i{width:12px;height:8px}}
+.tie{font:700 13px var(--m);color:var(--mute);margin-top:10px;text-align:center}
+/* letters as envelopes */
+.letters{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin-top:10px}
+@media(min-width:860px){.letters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.lt{position:relative;padding:16px 18px 14px;background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);min-width:0}
+.lt:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--chev);border-radius:6px 6px 0 0}
+.lt .head{display:flex;gap:10px;align-items:flex-start;margin-top:4px}
+.lt .to{flex:1;min-width:0}
+.lt .em{font:700 13.5px var(--m);overflow-wrap:anywhere}
+.lt .sub{font:700 15.5px var(--s);margin-top:2px}
+.lt .mini-stamp{flex:none;width:34px;height:40px;padding:3px;background:radial-gradient(circle,transparent 1.6px,var(--stamp) 2px) -3px -3px/6px 6px;transform:rotate(4deg)}
+.lt .mini-stamp span{display:grid;place-items:center;height:100%;background:var(--stamp);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--blue) 55%,transparent);font:900 13px var(--s);color:var(--blue-ink)}
+.lt .row{font:700 11px var(--f);letter-spacing:.1em;color:var(--dim);text-transform:uppercase;margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lt details summary{cursor:pointer;color:var(--blue-ink);font-size:13px;font-weight:700;margin-top:8px}
+.lt pre{white-space:pre-wrap;font:15px/1.55 var(--s);color:var(--ink);background:var(--paper-2);border-left:3px solid var(--line);margin:8px 0 0;padding:10px 12px;border-radius:0 4px 4px 0}
+.chip{display:inline-flex;align-items:center;font:800 10.5px var(--f);letter-spacing:.1em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:3px;padding:1px 6px;white-space:nowrap}
+.chip.blue{color:var(--blue-ink)} .chip.good{color:var(--good)} .chip.warn{color:var(--warn)} .chip.red{color:var(--red-ink)} .chip.mut{color:var(--mute)}
+.more{margin-top:12px;text-align:center}
+/* tables */
+.grid2{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font:800 10.5px var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:10px 12px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line-2);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--paper-2)}
+td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td code{font:12.5px var(--m);color:var(--mute);white-space:nowrap}
+.tbl.log{max-height:460px;overflow:auto}
+.tbl.log thead th{position:sticky;top:0;background:var(--paper)}
+.none{padding:14px 12px;color:var(--mute);margin:0;font-size:14px}
+.audit{list-style:none;margin:0;padding:12px;display:flex;flex-wrap:wrap;gap:8px}
+.audit li{font:800 11.5px var(--f);letter-spacing:.05em;padding:5px 10px;border-radius:999px;border:1.5px solid}
+.audit li.ok{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent);background:var(--good-bg)}
+.audit li.up{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:var(--bad-bg)}
+.codebox summary{cursor:pointer;font-weight:700;color:var(--mute);padding:12px 16px}
+.codebox pre{margin:0;max-height:420px;overflow:auto;font:12px/1.5 var(--m);padding:14px 16px;border-top:1px solid var(--line);background:var(--paper-2);white-space:pre}
+/* static info cards (from the original page, word for word) */
+.info{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.info{grid-template-columns:1.25fr 1fr}}
+.letter{padding:22px 26px;font:17px/1.6 var(--s);position:relative}
+.letter h2,.side h2{font:800 12px var(--f);letter-spacing:.16em;text-transform:uppercase;color:var(--red-ink);margin:0 0 10px}
+.letter ul,.side ol,.side ul{padding-left:22px;margin:0} .letter li,.side li{margin:7px 0}
+.letter li.loud{border-left:4px solid var(--red);padding-left:12px;margin-left:-16px;list-style:none}
+.side{padding:20px 22px;font-size:15px}
+.side+.side{margin-top:16px}
+code{font:13.5px var(--m);background:var(--paper-2);border:1px solid var(--line-2);padding:1px 5px;border-radius:4px}
+footer{color:var(--dim);font-size:13.5px;padding:30px 0 54px;margin-top:44px;position:relative;display:grid;gap:8px}
+footer:before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--chev);opacity:.85}
+footer p{margin:0;max-width:90ch}
+footer a{color:var(--mute)}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes thump{0%{transform:rotate(-10deg) scale(1.5);opacity:0}70%{transform:rotate(-10deg) scale(.95);opacity:1}100%{transform:rotate(-10deg) scale(1)}}
+.banner .seal{animation:thump .45s ease-out both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.bar,.stripe,.ctas,.desk,.codebox,footer a.lnk,.tbtn{display:none!important} body{background:#fff;color:#000} .card,.lt{box-shadow:none} .lt details{display:block} .hero{padding-top:0}}
 </style>
 </head>
 <body>
-<main>
-  <p class="kicker">Build It With AI &middot; Episode 17 &middot; free tool</p>
-  <h1>The Mail Merge Machine</h1>
-  <p class="lede">One letter, personalized for every customer on your list &mdash; the reminder, the
-  follow-up, the price-change note &mdash; previewed first, drafted into <em>your own</em> Gmail by
-  default, from the spreadsheet you already own. No per-seat subscription. Nothing leaves your
-  account.</p>
+<div class="stripe" aria-hidden="true"></div>
+<header class="bar"><div class="wrap">
+  <span class="pmark" aria-hidden="true">17</span><b class="brand">The Mail Merge Machine</b>
+  <span class="pill hide-s">● runs in your own Google Sheet · this page makes no network calls</span>
+  <span class="sp"></span>
+  <a class="lnk hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="tbtn" id="theme" aria-label="Toggle dark mode">◐</button>
+</div></header>
 
-  <p>
-    <a class="btn" href="Mail_Merge_Machine_BUNDLE.zip">Download the bundle (zip)</a>
-    <a class="btn alt" href="PROMPTS.txt">Read the three prompts</a>
-  </p>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <p class="kicker">Build It With AI &middot; Episode 17 &middot; free tool</p>
+      <h1>Every customer gets their own letter. <em>Nothing leaves until you say so.</em></h1>
+      <p class="lede">One letter, personalized for every customer on your list &mdash; the reminder, the
+      follow-up, the price-change note &mdash; previewed first, drafted into <em>your own</em> Gmail by
+      default, from the spreadsheet you already own. No per-seat subscription. Nothing leaves your
+      account.</p>
+      <div class="ctas">
+        <a class="btn red" href="Mail_Merge_Machine_BUNDLE.zip">Download the bundle (zip)</a>
+        <a class="btn ghost" href="PROMPTS.txt">Read the three prompts</a>
+        <a class="btn ghost" href="#preview">Preview it here first ↓</a>
+      </div>
+    </div>
+    <div class="env" aria-label="Sample run summary">
+      <div class="edge" aria-hidden="true"></div>
+      <div class="flap" aria-hidden="true"></div>
+      <div class="waves" aria-hidden="true"></div>
+      <div class="postmark" aria-hidden="true"><span>Merge log<i id="pm_mode">drafts</i>Ep. 17</span></div>
+      <div class="stampbox" aria-hidden="true"><div class="art"><span>LETTERS</span><svg width="38" height="30" viewBox="0 0 38 30"><rect x="1" y="5" width="36" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--blue-ink)"/><path d="M2 6l17 12L36 6" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--red-ink)"/></svg><b>17</b></div></div>
+      <div class="addr">
+        <div class="to" id="cv_to">To: the sample business&rsquo;s list</div>
+        <div class="big" id="cv_big">— letters drafted</div>
+        <div class="row" id="cv_row"><span>— opted out</span><span>— refused</span></div>
+      </div>
+    </div>
+  </section>
 
-  <div class="card">
-    <h2>What it does</h2>
-    <ul>
-      <li>Reads three tabs: <strong>Contacts</strong> (your list, any columns), <strong>Letter</strong>
-        (Subject + Body with <code>{{Column Name}}</code> fields), <strong>Settings</strong>.</li>
-      <li>Writes a <strong>Preview</strong> tab with every finished letter before anything moves, then
-        creates Gmail <strong>drafts</strong>. Sending is a separate mode behind an
-        &ldquo;I&nbsp;reviewed the Preview&rdquo; cell and the quota arithmetic &mdash; your daily budget
-        and Google&rsquo;s own remaining allowance, whichever is smaller. Overflow is held for tomorrow,
-        never half-sent.</li>
-      <li class="loud">Every row lands somewhere: DRAFTED, SENT, HELD, SKIPPED or REFUSED &mdash; with the
-        row number and the reason. Blank and mistyped addresses, duplicates (the kept row is named),
-        empty fields: refused out loud. The Opt&nbsp;Out column is honored and counted &mdash; those
-        people asked.</li>
-      <li>It audits itself on every run: rows in = letters + opted out + refused, no letter leaves with
-        an unfilled <code>{{field}}</code>, no two letters share an address, sends never pass the quota.
-        On failure it prints <strong>DO&nbsp;NOT&nbsp;TRUST&nbsp;THIS&nbsp;MERGE</strong> and says why.</li>
-      <li>It drafts. You press send. That order never flips on its own.</li>
-    </ul>
+  <div class="sec" id="preview"><h2>Preview it here first</h2><span class="tag">Try it</span><span class="why">runs the exact <code>mailmerge.gs</code> engine in this tab &mdash; nothing is drafted or sent from here</span></div>
+  <div class="card desk">
+    <div class="slots">
+      <div>
+        <label class="drop" id="dropC"><input type="file" id="fileC" accept=".csv,text/csv" aria-label="Choose your contacts CSV">
+          <span class="mini" aria-hidden="true"></span>
+          <span><h3>Your Contacts tab (CSV)</h3><span class="hint">Drop the file here or click to choose. Any columns, headers in row 1.</span>
+          <div class="cols">Email, First name, … , Opt Out</div><div class="state" id="stateC"></div></span>
+        </label>
+        <details class="paste"><summary>or paste it</summary><textarea id="pasteC" spellcheck="false" placeholder="Email,First name,Last Name,..."></textarea></details>
+      </div>
+      <div>
+        <label class="drop" id="dropL"><input type="file" id="fileL" accept=".csv,text/csv" aria-label="Choose your letter CSV">
+          <span class="mini" aria-hidden="true"></span>
+          <span><h3>Your Letter tab (CSV)</h3><span class="hint">A Subject row and a Body row, with {{Column Name}} fields.</span>
+          <div class="cols">Field, Content</div><div class="state" id="stateL"></div></span>
+        </label>
+        <details class="paste"><summary>or paste it</summary><textarea id="pasteL" spellcheck="false" placeholder="Field,Content&#10;Subject,...&#10;Body,..."></textarea></details>
+      </div>
+    </div>
+    <div class="dials">
+      <div class="dial"><label for="mode">Mode</label><select id="mode"><option value="drafts" selected>drafts</option><option value="send">send</option></select></div>
+      <div class="dial"><label for="quota">Daily send budget</label><input type="number" id="quota" value="100" min="0" step="1"></div>
+      <div class="dial"><label for="optcol">Opt-out column</label><input type="text" id="optcol" value="Opt Out" spellcheck="false"></div>
+      <div class="dial"><label for="also">Also require (columns)</label><input type="text" id="also" value="" placeholder="e.g. Phone" spellcheck="false"></div>
+      <div class="dial"><label for="reviewed">I reviewed the Preview</label><span class="ck"><input type="checkbox" id="reviewed"> yes</span><small>send mode only engages when ticked</small></div>
+    </div>
+    <div class="actions">
+      <button class="btn red" id="loadsample">Try the sample business</button>
+      <button class="btn blue" id="run">Run the merge</button>
+      <span class="sp"></span>
+      <button class="btn ghost" id="csv" disabled>Download merge log (CSV)</button>
+      <button class="btn ghost" id="print" disabled>Print / PDF</button>
+    </div>
+    <div class="note">Sample: Brightwell Heating &amp; Air · 52 contacts · fictional (example.com)</div>
+    <div class="err" id="err" role="alert"></div>
   </div>
 
-  <div class="card">
-    <h2>Five-minute setup</h2>
-    <ol>
-      <li>New Google Sheet with tabs: <code>Contacts</code>, <code>Letter</code>, <code>Settings</code>.</li>
-      <li>Import the sample CSVs from the bundle (or your own list, your own columns).</li>
-      <li>Fill the Settings tab as shown in README.txt &mdash; mode, daily budget, your opt-out column.</li>
-      <li>Extensions &rarr; Apps Script &rarr; paste <code>mailmerge.gs</code> &rarr; run <code>buildMerge</code>.</li>
-      <li>Read the Preview tab, then open Gmail &rarr; Drafts. Nothing has been sent.</li>
-    </ol>
+  <div class="empty fade" id="empty"><b>The sorting rack is empty</b>Drop in your Contacts and Letter CSVs, or press &ldquo;Try the sample business&rdquo; to sort a fictional list.</div>
+
+  <div id="out" class="hidden">
+    <div class="banner bad fade" id="trustbanner" role="alert"><div class="seal">NOT<br>CLEARED</div><div><h2 id="trusth">DO NOT TRUST THIS MERGE</h2><p id="trustwhy"></p></div></div>
+    <div class="banner good fade" id="okbanner"><div class="seal">EVERY<br>ROW<br>SORTED</div><div><h2>Every row accounted for</h2><p id="okwhy"></p></div></div>
+    <div class="banner warn fade" id="downbanner"><div class="seal">HELD<br>AT<br>DESK</div><div><h2>Ran as drafts instead</h2><p>Send mode was requested but &ldquo;I reviewed the Preview&rdquo; is not &ldquo;yes&rdquo; &mdash; ran as drafts instead.</p></div></div>
+
+    <div id="findings">
+      <div class="kpis fade">
+        <div class="card kpi"><div class="k">Rows in</div><div class="v" id="k_rows">—</div><div class="d">contacts on the list</div></div>
+        <div class="card kpi blue"><div class="k">Letters</div><div class="v" id="k_letters">—</div><div class="d" id="k_lettersd">&nbsp;</div></div>
+        <div class="card kpi"><div class="k">Opted out</div><div class="v" id="k_skip">—</div><div class="d">skipped, counted, listed</div></div>
+        <div class="card kpi red"><div class="k">Refused</div><div class="v" id="k_ref">—</div><div class="d" id="k_refd">&nbsp;</div></div>
+      </div>
+
+      <div class="sec"><h2>The sorting rack</h2><span class="why">every row lands in exactly one pigeonhole</span></div>
+      <div class="rack fade" id="rack"></div>
+      <div class="tie" id="tie"></div>
+
+      <div class="sec"><h2>The letters</h2><span class="why" id="lettersnote"></span></div>
+      <div class="letters" id="letters"></div>
+      <div class="more"><button class="btn ghost" id="showall" hidden>Show every letter</button></div>
+
+      <div class="grid2">
+        <div><div class="sec"><h2>Refused, out loud</h2><span class="why" id="n_ref"></span></div><div class="card tbl fade" id="t_ref"></div></div>
+        <div><div class="sec"><h2>Opted out</h2><span class="why" id="n_skip"></span></div><div class="card tbl fade" id="t_skip"></div></div>
+      </div>
+    </div>
+
+    <div class="sec"><h2>Merge log</h2><span class="why">the same rows the Merge Log tab gets</span></div>
+    <div class="card tbl log fade" id="t_log"></div>
+    <div class="sec"><h2>Self-audit</h2><span class="why">checked on every run</span></div>
+    <div class="card fade"><ul class="audit" id="audit"></ul></div>
   </div>
 
-  <div class="card">
-    <h2>What&rsquo;s in the bundle</h2>
-    <ul>
-      <li><code>mailmerge.gs</code> &mdash; the tool, as shipped and tested</li>
-      <li><code>engine_v1.gs</code> / <code>engine_v2.gs</code> &mdash; the first two builds from the episode, defects and all</li>
-      <li><code>checker.py</code> &mdash; the independent second opinion (same rules, zero shared code)</li>
-      <li><code>contacts.csv</code>, <code>letter.csv</code> &mdash; the fictional sample business (Brightwell Heating &amp; Air)</li>
-      <li><code>PROMPTS.txt</code>, <code>README.txt</code></li>
-    </ul>
+  <details class="card codebox" style="margin-top:22px"><summary>See the exact code this preview runs &mdash; <code>mailmerge.gs</code>, byte-for-byte the file in the bundle</summary><pre id="codeview"></pre></details>
+
+  <div class="sec"><h2>How it works</h2><span class="tag">In your sheet</span></div>
+  <div class="info">
+    <div class="card letter">
+      <h2>What it does</h2>
+      <ul>
+        <li>Reads three tabs: <strong>Contacts</strong> (your list, any columns), <strong>Letter</strong>
+          (Subject + Body with <code>{{Column Name}}</code> fields), <strong>Settings</strong>.</li>
+        <li>Writes a <strong>Preview</strong> tab with every finished letter before anything moves, then
+          creates Gmail <strong>drafts</strong>. Sending is a separate mode behind an
+          &ldquo;I&nbsp;reviewed the Preview&rdquo; cell and the quota arithmetic &mdash; your daily budget
+          and Google&rsquo;s own remaining allowance, whichever is smaller. Overflow is held for tomorrow,
+          never half-sent.</li>
+        <li class="loud">Every row lands somewhere: DRAFTED, SENT, HELD, SKIPPED or REFUSED &mdash; with the
+          row number and the reason. Blank and mistyped addresses, duplicates (the kept row is named),
+          empty fields: refused out loud. The Opt&nbsp;Out column is honored and counted &mdash; those
+          people asked.</li>
+        <li>It audits itself on every run: rows in = letters + opted out + refused, no letter leaves with
+          an unfilled <code>{{field}}</code>, no two letters share an address, sends never pass the quota.
+          On failure it prints <strong>DO&nbsp;NOT&nbsp;TRUST&nbsp;THIS&nbsp;MERGE</strong> and says why.</li>
+        <li>It drafts. You press send. That order never flips on its own.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="card side">
+        <h2>Five-minute setup</h2>
+        <ol>
+          <li>New Google Sheet with tabs: <code>Contacts</code>, <code>Letter</code>, <code>Settings</code>.</li>
+          <li>Import the sample CSVs from the bundle (or your own list, your own columns).</li>
+          <li>Fill the Settings tab as shown in README.txt &mdash; mode, daily budget, your opt-out column.</li>
+          <li>Extensions &rarr; Apps Script &rarr; paste <code>mailmerge.gs</code> &rarr; run <code>buildMerge</code>.</li>
+          <li>Read the Preview tab, then open Gmail &rarr; Drafts. Nothing has been sent.</li>
+        </ol>
+      </div>
+      <div class="card side">
+        <h2>What&rsquo;s in the bundle</h2>
+        <ul>
+          <li><code>mailmerge.gs</code> &mdash; the tool, as shipped and tested</li>
+          <li><code>engine_v1.gs</code> / <code>engine_v2.gs</code> &mdash; the first two builds from the episode, defects and all</li>
+          <li><code>checker.py</code> &mdash; the independent second opinion (same rules, zero shared code)</li>
+          <li><code>contacts.csv</code>, <code>letter.csv</code> &mdash; the fictional sample business (Brightwell Heating &amp; Air)</li>
+          <li><code>PROMPTS.txt</code>, <code>README.txt</code></li>
+        </ul>
+      </div>
+    </div>
   </div>
 
-  <p class="foot">Sample data is fictional; every address ends in example.com. Sending quotas belong to
-  Google (about 100 recipients a day for a script on a free Gmail account, about 1,500 on Google
-  Workspace, per Google&rsquo;s own quota documentation) &mdash; the tool reads your remaining allowance
-  and holds what doesn&rsquo;t fit. This is for your own customers, not cold lists; bulk-mail
-  deliverability is its own subject. Built on camera for &ldquo;Build It With AI&rdquo;; every number in
-  the episode is this engine&rsquo;s real output.</p>
+  <footer>
+    <p class="foot">Sample data is fictional; every address ends in example.com. Sending quotas belong to
+    Google (about 100 recipients a day for a script on a free Gmail account, about 1,500 on Google
+    Workspace, per Google&rsquo;s own quota documentation) &mdash; the tool reads your remaining allowance
+    and holds what doesn&rsquo;t fit. This is for your own customers, not cold lists; bulk-mail
+    deliverability is its own subject. Built on camera for &ldquo;Build It With AI&rdquo;; every number in
+    the episode is this engine&rsquo;s real output.</p>
+    <p>The in-page preview cannot see Google&rsquo;s remaining daily allowance, so it uses your budget alone; in the sheet, whichever is smaller wins.</p>
+    <p>Made on <a href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">Build It With AI</a> · <a class="lnk" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">all the free tools</a></p>
+  </footer>
 </main>
+
+<script id="engine">
+/** The Mail Merge Machine — final engine (EP17 "Build It With AI").
+ * Pure core: computeMerge(input, settings). Google Sheets + Gmail wrapper at the bottom.
+ * input = { headers: [...], rows: [[...]], template: { subject, body } }   (strings only — the
+ * wrapper normalizes Dates and numbers before the core ever sees them)
+ * settings = { mode:'drafts'|'send', quota:100, optOutColumn:'Opt Out', alsoRequire:'' }
+ *
+ * It drafts. Sending is a separate, conscious mode behind the quota math. It never guesses.
+ */
+
+var EMAIL_RE = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+
+function normKey(s) {
+  return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toLowerCase();
+}
+function normEmail(s) {
+  return String(s == null ? '' : s).trim().toLowerCase();
+}
+function halfUpDiv(a, b) { return Math.floor((2 * a + b) / (2 * b)); }
+function fmtPctTenths(t) { return Math.floor(t / 10) + '.' + (t % 10); }
+
+/** Collect {{placeholders}} in order of first appearance (subject first, then body). */
+function placeholdersOf(template) {
+  var out = [], seen = {};
+  var re = /\{\{([^{}]*)\}\}/g, m;
+  var texts = [template.subject || '', template.body || ''];
+  for (var i = 0; i < texts.length; i++) {
+    re.lastIndex = 0;
+    while ((m = re.exec(texts[i])) !== null) {
+      var name = m[1].trim();
+      var key = normKey(name);
+      if (!seen[key]) { seen[key] = true; out.push({ name: name, key: key }); }
+    }
+  }
+  return out;
+}
+
+function computeMerge(input, settings) {
+  var S = {
+    mode: (settings && settings.mode) === 'send' ? 'send' : 'drafts',
+    quota: settings && settings.quota != null ? settings.quota : 100,
+    optOutColumn: settings && settings.optOutColumn != null ? settings.optOutColumn : 'Opt Out',
+    alsoRequire: settings && settings.alsoRequire != null ? settings.alsoRequire : ''
+  };
+  var headers = input.headers, rows = input.rows;
+  var colByKey = {};
+  for (var h = 0; h < headers.length; h++) {
+    var k = normKey(headers[h]);
+    if (!(k in colByKey)) colByKey[k] = h;
+  }
+
+  // ---- config refusals (the run stops) ----
+  var config = [];
+  var emailCol = colByKey['email'];
+  if (emailCol === undefined) config.push('the list has no Email column');
+  var ph = placeholdersOf(input.template);
+  for (var p = 0; p < ph.length; p++) {
+    if (colByKey[ph[p].key] === undefined)
+      config.push('the letter references {{' + ph[p].name + '}} but the list has no such column');
+  }
+  var optCol = -1;
+  if (normKey(S.optOutColumn) !== '') {
+    if (colByKey[normKey(S.optOutColumn)] === undefined)
+      config.push('the opt-out column "' + String(S.optOutColumn).trim() + '" is not in the list');
+    else optCol = colByKey[normKey(S.optOutColumn)];
+  }
+  var alsoNames = String(S.alsoRequire).split(',').map(function (s) { return s.trim(); }).filter(function (s) { return s !== ''; });
+  for (var a = 0; a < alsoNames.length; a++) {
+    if (colByKey[normKey(alsoNames[a])] === undefined)
+      config.push('the required column "' + alsoNames[a] + '" is not in the list');
+  }
+  if (config.length) {
+    return {
+      settings: S,
+      counts: { contacts: rows.length, merged: 0, skipped: 0, refused: 0, drafted: 0, sent: 0, held: 0 },
+      letters: [], skipped: [], refused: [], config: config,
+      recon: { rowsTie: false, holes: 0, dupOk: true, quotaOk: true, refusedPctTenths: 0,
+               trusted: false, banner: 'DO NOT TRUST THIS MERGE — ' + config[0] }
+    };
+  }
+
+  // required columns: template fields (minus Email) in first-appearance order, then alsoRequire
+  var required = [], reqSeen = {};
+  for (p = 0; p < ph.length; p++) {
+    if (ph[p].key === 'email') continue;
+    if (!reqSeen[ph[p].key]) { reqSeen[ph[p].key] = true; required.push(ph[p].key); }
+  }
+  for (a = 0; a < alsoNames.length; a++) {
+    var ak = normKey(alsoNames[a]);
+    if (!reqSeen[ak]) { reqSeen[ak] = true; required.push(ak); }
+  }
+  var headerByKey = {};
+  for (h = 0; h < headers.length; h++) {
+    k = normKey(headers[h]);
+    if (!(k in headerByKey)) headerByKey[k] = String(headers[h]).trim();
+  }
+
+  // ---- row classification ----
+  var letters = [], skippedL = [], refused = [];
+  var seenEmail = {}; // normEmail -> keeper sheet row
+  for (var r = 0; r < rows.length; r++) {
+    var row = rows[r];
+    var sheetRow = r + 2;
+    var cell = function (ci) { return String(row[ci] == null ? '' : row[ci]).trim(); };
+    var email = cell(emailCol);
+    if (email === '') { refused.push({ row: sheetRow, email: '', reason: 'no email address' }); continue; }
+    if (!EMAIL_RE.test(email)) {
+      refused.push({ row: sheetRow, email: email, reason: 'doesn’t look like an email address: "' + email + '"' });
+      continue;
+    }
+    var ne = normEmail(email);
+    if (seenEmail[ne] !== undefined) {
+      refused.push({ row: sheetRow, email: email, reason: 'duplicate of row ' + seenEmail[ne] + ' — the first row was kept' });
+      continue;
+    }
+    seenEmail[ne] = sheetRow;
+    if (optCol >= 0) {
+      var ov = cell(optCol);
+      var ovl = ov.toLowerCase();
+      if (ovl !== '' && ovl !== 'no') {
+        skippedL.push({ row: sheetRow, email: email, value: ov });
+        continue;
+      }
+    }
+    var emptyField = null;
+    for (var q = 0; q < required.length; q++) {
+      if (cell(colByKey[required[q]]) === '') { emptyField = headerByKey[required[q]]; break; }
+    }
+    if (emptyField !== null) {
+      refused.push({ row: sheetRow, email: email, reason: 'required field "' + emptyField + '" is empty — the letter would go out with a hole' });
+      continue;
+    }
+    var fill = function (text) {
+      return String(text).replace(/\{\{([^{}]*)\}\}/g, function (_, name) {
+        return cell(colByKey[normKey(name)]);
+      });
+    };
+    letters.push({ row: sheetRow, email: email, subject: fill(input.template.subject || ''), body: fill(input.template.body || '') });
+  }
+
+  // ---- actions ----
+  var sent = 0, drafted = 0, held = 0;
+  for (var L = 0; L < letters.length; L++) {
+    if (S.mode === 'send') {
+      if (sent < S.quota) { letters[L].action = 'SEND'; sent++; }
+      else { letters[L].action = 'HOLD'; letters[L].reason = 'today’s quota of ' + S.quota + ' is spent — held for tomorrow'; held++; }
+    } else { letters[L].action = 'DRAFT'; drafted++; }
+  }
+
+  var counts = { contacts: rows.length, merged: letters.length, skipped: skippedL.length,
+                 refused: refused.length, drafted: drafted, sent: sent, held: held };
+  var rowsTie = counts.contacts === counts.merged + counts.skipped + counts.refused;
+  var holes = 0, dupCheck = {}, dupOk = true;
+  for (L = 0; L < letters.length; L++) {
+    if (letters[L].subject.indexOf('{{') >= 0 || letters[L].body.indexOf('{{') >= 0) holes++;
+    var dk = normEmail(letters[L].email);
+    if (dupCheck[dk]) dupOk = false;
+    dupCheck[dk] = true;
+  }
+  var quotaOk = sent <= S.quota;
+  var pctT = counts.contacts ? halfUpDiv(counts.refused * 1000, counts.contacts) : 0;
+  var trusted = rowsTie && holes === 0 && dupOk && quotaOk && pctT <= 100;
+  var banner = '';
+  if (!trusted) {
+    banner = 'DO NOT TRUST THIS MERGE — ' + (!rowsTie ? 'the row buckets do not tie.'
+      : holes > 0 ? 'a letter still has an unfilled placeholder.'
+      : !dupOk ? 'two letters share an address.'
+      : !quotaOk ? 'more sends than today’s quota.'
+      : 'too many rows refused (' + fmtPctTenths(pctT) + '%). Fix the list and run it again.');
+  }
+  return { settings: S, counts: counts, letters: letters, skipped: skippedL, refused: refused,
+           config: [],
+           recon: { rowsTie: rowsTie, holes: holes, dupOk: dupOk, quotaOk: quotaOk,
+                    refusedPctTenths: pctT, trusted: trusted, banner: banner } };
+}
+
+/* ---------------- Google Sheets + Gmail wrapper ---------------- */
+
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+              'September', 'October', 'November', 'December'];
+
+/** Sheets hands back Dates and numbers; letters want words. One documented rule. */
+function normalizeCell(v) {
+  if (v instanceof Date) return MONTHS[v.getMonth()] + ' ' + v.getDate() + ', ' + v.getFullYear();
+  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : v.toFixed(2);
+  return String(v == null ? '' : v);
+}
+
+function buildMerge() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  function sheet(name) {
+    var sh = ss.getSheetByName(name);
+    if (!sh) throw new Error('Missing tab: ' + name);
+    return sh.getDataRange().getValues();
+  }
+  var cv = sheet('Contacts').filter(function (r) { return r.join('').trim() !== ''; });
+  var headers = cv[0].map(normalizeCell);
+  var rows = cv.slice(1).map(function (r) { return r.map(normalizeCell); });
+
+  var template = { subject: '', body: '' };
+  sheet('Letter').forEach(function (r) {
+    var k = normKey(r[0]);
+    if (k === 'subject') template.subject = String(r[1] == null ? '' : r[1]);
+    if (k === 'body') template.body = String(r[1] == null ? '' : r[1]);
+  });
+
+  var st = { mode: 'drafts', quota: 100, optOutColumn: 'Opt Out', alsoRequire: '' };
+  var reviewed = '';
+  var settingsSh = ss.getSheetByName('Settings');
+  if (settingsSh) {
+    settingsSh.getDataRange().getValues().forEach(function (r) {
+      var k = String(r[0]).trim(), v = r[1];
+      if (k === 'Mode') st.mode = String(v).trim() === 'send' ? 'send' : 'drafts';
+      if (k === 'Daily send budget') st.quota = Number(v);
+      if (k === 'Opt-out column') st.optOutColumn = String(v == null ? '' : v).trim();
+      if (k === 'Also require (columns)') st.alsoRequire = String(v == null ? '' : v);
+      if (k === 'I reviewed the Preview') reviewed = String(v == null ? '' : v).trim().toLowerCase();
+    });
+  }
+  var downgraded = false;
+  if (st.mode === 'send' && reviewed !== 'yes') { st.mode = 'drafts'; downgraded = true; }
+  if (st.mode === 'send') {
+    // Google's own meter outranks the Settings cell: never start more than today allows.
+    var remaining = MailApp.getRemainingDailyQuota();
+    if (remaining < st.quota) st.quota = remaining;
+  }
+
+  var res = computeMerge({ headers: headers, rows: rows, template: template }, st);
+
+  // ---- act on the plan ----
+  res.letters.forEach(function (L) {
+    if (L.action === 'DRAFT') GmailApp.createDraft(L.email, L.subject, L.body);
+    else if (L.action === 'SEND') GmailApp.sendEmail(L.email, L.subject, L.body);
+    // HOLD: logged, never touched
+  });
+
+  // ---- Preview tab ----
+  var pv = ss.getSheetByName('Preview') || ss.insertSheet('Preview');
+  pv.clear();
+  var prows = [['THE MAIL MERGE MACHINE — preview (read these before anything is sent)', '', '']];
+  prows.push([res.recon.trusted
+    ? 'Reconciliation ties — ' + res.counts.contacts + ' rows = ' + res.counts.merged + ' letters + '
+      + res.counts.skipped + ' opted out + ' + res.counts.refused + ' refused'
+    : res.recon.banner, '', '']);
+  if (downgraded) prows.push(['Send mode was requested but "I reviewed the Preview" is not "yes" — ran as drafts instead.', '', '']);
+  prows.push(['Row', 'To / Subject', 'Letter']);
+  res.letters.forEach(function (L) {
+    prows.push([L.row, L.email + '  —  ' + L.subject, L.body]);
+  });
+  pv.getRange(1, 1, prows.length, 3).setValues(prows);
+
+  // ---- Merge Log tab ----
+  var lg = ss.getSheetByName('Merge Log') || ss.insertSheet('Merge Log');
+  lg.clear();
+  var lrows = [[res.recon.trusted ? 'MERGE LOG — every row accounted for' : res.recon.banner, '', '']];
+  lrows.push([res.counts.contacts + ' rows = ' + res.counts.merged + ' letters + ' + res.counts.skipped
+    + ' opted out + ' + res.counts.refused + ' refused', '', '']);
+  lrows.push(['Mode: ' + st.mode + ' · drafted ' + res.counts.drafted + ' · sent ' + res.counts.sent
+    + ' · held ' + res.counts.held + ' · today’s budget ' + st.quota, '', '']);
+  lrows.push(['Row', 'Outcome', 'Detail']);
+  res.letters.forEach(function (L) {
+    lrows.push([L.row, L.action === 'DRAFT' ? 'DRAFTED' : L.action === 'SEND' ? 'SENT' : 'HELD',
+                L.email + (L.reason ? ' — ' + L.reason : '')]);
+  });
+  res.skipped.forEach(function (s) { lrows.push([s.row, 'SKIPPED', s.email + ' — asked not to be emailed ("' + s.value + '")']); });
+  res.refused.forEach(function (rf) { lrows.push([rf.row, 'REFUSED', (rf.email ? rf.email + ' — ' : '') + rf.reason]); });
+  res.config.forEach(function (c) { lrows.push(['—', 'CONFIG', c]); });
+  lg.getRange(1, 1, lrows.length, 3).setValues(lrows);
+  return res;
+}
+
+if (typeof module !== 'undefined') module.exports = {
+  computeMerge: computeMerge, normKey: normKey, normEmail: normEmail,
+  placeholdersOf: placeholdersOf, normalizeCell: normalizeCell, EMAIL_RE: EMAIL_RE
+};
+</script>
+<script id="sample_contacts" type="text/plain">
+Email,First name,Last Name,System,Last Service,Rate,Phone,Opt Out
+nell.hardaway@example.com,Nell,Hardaway,heat pump,"November 14, 2025",205,555-0142,
+oscar.whitlock@example.com,Oscar,Whitlock,gas furnace,"October 3, 2025",205,555-0104,
+ty.renfrow@example.com,Ty,Renfrow,furnace + AC combo,"September 19, 2025",255,555-0177,
+ida.marchetti@example.com,Ida,Marchetti,boiler,"December 2, 2025",205,555-0118,
+sol.ferrante@example.com,Sol,Ferrante,gas furnace,"November 8, 2025",189,555-0160,
+d.fairbanks@example.com,Delia,Fairbanks,heat pump,"October 27, 2025",205,555-0129,
+wes.okonkwo@example.com,Wes,Okonkwo,dual-zone furnace,"October 11, 2025",255,555-0186,
+ines.calloway@example.com,Ines,Calloway,gas furnace,"September 30, 2025",205,555-0193,
+ruben.tasso@example.com,Ruben,Tasso,ductless mini-split,"November 21, 2025",205,555-0151,
+marta.quill@example.com,Marta,Quill,gas furnace,"October 18, 2025",189,555-0137,
+rosa.delgado@example.com,Rosa,Delgado,gas furnace,"March 6, 2026",205,555-0113,yes (Mar 2026)
+abel.strand@example.com,Abel,Strand,heat pump,"November 1, 2025",205,,
+petra.vance@example.com,Petra,Vance,furnace + AC combo,"October 7, 2025",255,555-0171,
+gideon.mercer@example.com,Gideon,Mercer,gas furnace,"September 12, 2025",205,555-0122,
+lucille.ash-bright@example.com,Lucille,Ash-Bright,boiler,"December 9, 2025",205,555-0109,
+merritt.kwon@example.com,Merritt,Kwon,heat pump,"November 17, 2025",189,555-0164,
+silas.dunmore@example.com,Silas,Dunmore,gas furnace,"October 24, 2025",205,555-0148,
+opal.reyes-cott@example.com,Opal,Reyes-Cott,dual-zone furnace,"October 2, 2025",255,555-0132,
+hank.villard@example.com,Hank,Villard,gas furnace,"November 26, 2025",205,555-0199,
+freya.olmstead@example.com,Freya,Olmstead,heat pump,"September 25, 2025",205,555-0156,
+cyrus.battle@example.com,Cyrus,Battle,gas furnace,"October 15, 2025",189,555-0183,
+odette.lindqvist@example.com,Odette,Lindqvist,boiler,"November 5, 2025",205,555-0126,
+gail.renner.example.com,Gail,Renner,gas furnace,"October 30, 2025",205,555-0174,
+amos.pellerin@example.com,Amos,Pellerin,furnace + AC combo,"September 16, 2025",255,555-0107,
+bettina.crowe@example.com,Bettina,Crowe,gas furnace,"November 12, 2025",205,555-0190,
+leif.andrade@example.com,Leif,Andrade,heat pump,"October 21, 2025",205,555-0145,
+virgil.plume@example.com,Virgil,Plume,gas furnace,"December 4, 2025",205,555-0168,unsubscribed
+sunny.okafor-reed@example.com,Sunny,Okafor-Reed,gas furnace,"October 9, 2025",189,555-0115,
+thea.marwick@example.com,Thea,Marwick,dual-zone furnace,"November 19, 2025",255,555-0139,
+,Howard,Pruitt,gas furnace,"October 5, 2025",205,555-0162,
+D.Fairbanks@Example.com,Delia,Fairbanks,heat pump,"October 27, 2025",205,555-0129,
+august.trevino@example.com,August,Trevino,gas furnace,"September 22, 2025",205,555-0181,
+elsie.nakagawa@example.com,Elsie,Nakagawa,heat pump,"November 23, 2025",205,555-0124,
+roscoe.fontaine@example.com,Roscoe,Fontaine,boiler,"October 13, 2025",205,555-0158,
+willa.hargrove@example.com,Willa,Hargrove,gas furnace,"November 28, 2025",205,,
+emil.vasquez-oda@example.com,Emil,Vasquez-Oda,furnace + AC combo,"October 1, 2025",255,555-0196,
+,June,Castile,gas furnace,"September 27, 2025",205,555-0111,
+dorian.stackhouse@example.com,Dorian,Stackhouse,gas furnace,"November 3, 2025",205,555-0134,
+greta.bowman@example.com,Greta,Bowman,heat pump,"October 19, 2025",189,555-0152,
+felix.arceneaux@example.com,Felix,Arceneaux,gas furnace,"December 6, 2025",205,555-0176,
+mabel.winterbourne@example.com,Mabel,Winterbourne,boiler,"October 26, 2025",205,555-0120,
+t.abernathy@example.com,,Abernathy,gas furnace,"November 9, 2025",205,555-0143,
+niles.ferraro@example.com,Niles,Ferraro,dual-zone furnace,"September 14, 2025",255,555-0188,
+cora.applewhite@example.com,Cora,Applewhite,gas furnace,"October 23, 2025",205,555-0101,
+basil.thorne@example.com,Basil,Thorne,heat pump,"November 15, 2025",205,555-0166,no emails please
+ada.pemberton@example.com,Ada,Pemberton,gas furnace,"October 29, 2025",205,555-0147,
+hollis.vreeland@example.com,Hollis,Vreeland,gas furnace,"November 25, 2025",205,555-0130,
+imogen.calder@example.com,Imogen,Calder,gas furnace,"September 29, 2025",205,555-0153,
+urban.maslow@example.com,Urban,Maslow,gas furnace,"October 16, 2025",205,555-0179,
+blythe.cannon@example.com,Blythe,Cannon,heat pump,"November 30, 2025",205,555-0106,
+everett.sousa@example.com,Everett,Sousa,gas furnace,"December 11, 2025",205,555-0191,
+tilda.marsh@example.com,Tilda,Marsh,boiler,"October 8, 2025",205,555-0116,
+</script>
+<script id="sample_letter" type="text/plain">
+Field,Content
+Subject,"Time for the {{System}} tune-up at your place, {{First Name}}?"
+Body,"Dear {{First Name}},
+
+Our records show your {{System}} was last serviced on {{Last Service}}. A fall tune-up now keeps the warranty intact and the heating bill honest, and this year's visit is ${{Rate}} for your system.
+
+One note before the cold gets serious: our tune-up rates changed this season, and the number above is yours — it reflects your equipment and your plan, not a flat increase across the board.
+
+Reply to this email or call the shop, and we'll find you a morning before the first hard freeze.
+
+— Brightwell Heating & Air"
+</script>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var C=null,L=null,last=null,showAll=false;
+
+/* CSV reader: quoted fields, doubled quotes, newlines inside quotes. Input plumbing only. */
+function parseCSV(t){
+  var rows=[],row=[],f="",q=false,i,c;
+  t=String(t).replace(/^﻿/,"");
+  for(i=0;i<t.length;i++){c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++} else q=false } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){row.push(f);f=""}
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&t[i+1]==='\n')i++; row.push(f);rows.push(row);row=[];f=""; }
+    else f+=c;
+  }
+  if(f!==""||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+/* Mirrors buildMerge(): drop blank rows, row 1 = headers; Letter tab rows keyed Subject / Body. */
+function buildInput(ct,lt){
+  var cv=parseCSV(ct).filter(function(r){return r.join("").trim()!==""});
+  if(!cv.length) throw new Error("The Contacts file is empty.");
+  var headers=cv[0].map(normalizeCell), rows=cv.slice(1).map(function(r){return r.map(normalizeCell)});
+  var template={subject:"",body:""};
+  parseCSV(lt).forEach(function(r){var k=normKey(r[0]);
+    if(k==="subject")template.subject=String(r[1]==null?"":r[1]);
+    if(k==="body")template.body=String(r[1]==null?"":r[1]);});
+  return {headers:headers,rows:rows,template:template};
+}
+function readSettings(){
+  var st={mode:$("mode").value==="send"?"send":"drafts",quota:Number($("quota").value),
+          optOutColumn:String($("optcol").value==null?"":$("optcol").value).trim(),alsoRequire:String($("also").value||"")};
+  var downgraded=false;
+  if(st.mode==="send"&&!$("reviewed").checked){st.mode="drafts";downgraded=true;}
+  return {st:st,downgraded:downgraded};
+}
+function err(msg){var e=$("err");e.textContent=msg||"";e.style.display=msg?"block":"none";}
+
+function run(jump){
+  var ct=C!==null?C:$("pasteC").value, lt=L!==null?L:$("pasteL").value;
+  if(!String(ct).trim()||!String(lt).trim()){err("Add both files — your Contacts and your Letter — or press “Try the sample business”.");return;}
+  var input;
+  try{input=buildInput(ct,lt);}catch(e){err(e.message);return;}
+  err("");
+  var s=readSettings();
+  var res=window.__lastResult=computeMerge(input,s.st);
+  last={res:res,st:s.st,downgraded:s.downgraded};
+  render();
+  if(jump&&window.innerWidth<900){var o=$("out");if(o.scrollIntoView)o.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});}
+}
+function count(n,w){return n+" "+w+(n===1?"":"s")}
+function table(cols,rows){
+  if(!rows.length)return '<p class="none">None.</p>';
+  var h="<table><thead><tr>"+cols.map(function(c){return "<th"+(c.r?' style="text-align:right"':"")+">"+c.h+"</th>"}).join("")+"</tr></thead><tbody>";
+  rows.forEach(function(r){h+="<tr>"+r.map(function(v,i){return "<td"+(cols[i].r?' class="r"':"")+">"+v+"</td>"}).join("")+"</tr>"});
+  return h+"</tbody></table>";
+}
+function logRows(res){
+  var out=[];
+  res.letters.forEach(function(x){out.push({row:x.row,outcome:x.action==="DRAFT"?"DRAFTED":x.action==="SEND"?"SENT":"HELD",detail:x.email+(x.reason?" — "+x.reason:"")})});
+  res.skipped.forEach(function(s){out.push({row:s.row,outcome:"SKIPPED",detail:s.email+" — asked not to be emailed (\""+s.value+"\")"})});
+  res.refused.forEach(function(r){out.push({row:r.row,outcome:"REFUSED",detail:(r.email?r.email+" — ":"")+r.reason})});
+  res.config.forEach(function(c){out.push({row:"—",outcome:"CONFIG",detail:c})});
+  return out;
+}
+var OUTCHIP={DRAFTED:"blue",SENT:"good",HELD:"warn",SKIPPED:"mut",REFUSED:"red",CONFIG:"red"};
+function envelope(res,st){
+  var c=res.counts;
+  $("pm_mode").textContent=st.mode;
+  if(res.config.length){$("cv_big").textContent="Run stopped";$("cv_row").innerHTML="<span>"+esc(res.config[0])+"</span>";return;}
+  var main=st.mode==="send"?c.sent:c.drafted, word=st.mode==="send"?"sent":"drafted";
+  $("cv_big").textContent=main+" letters "+word;
+  $("cv_row").innerHTML="<span><b>"+c.contacts+"</b> rows in</span><span><b>"+c.skipped+"</b> opted out</span><span><b>"+c.refused+"</b> refused</span>"+(c.held?"<span><b>"+c.held+"</b> held</span>":"")+(res.recon.trusted?"":"<span style=\"color:var(--red-ink)\">not cleared</span>");
+}
+function render(){
+  if(!last)return;
+  var res=last.res,st=last.st,c=res.counts,rc=res.recon;
+  $("empty").classList.add("hidden");$("out").classList.remove("hidden");
+  $("csv").disabled=$("print").disabled=false;
+  envelope(res,st);
+  $("trustbanner").style.display=rc.trusted?"none":"flex";
+  $("okbanner").style.display=rc.trusted?"flex":"none";
+  $("downbanner").style.display=last.downgraded?"flex":"none";
+  if(!rc.trusted){var b=rc.banner,i=b.indexOf(" — ");$("trusth").textContent=i>0?b.slice(0,i):b;$("trustwhy").textContent=i>0?b.slice(i+3):"";}
+  $("okwhy").textContent="Reconciliation ties — "+c.contacts+" rows = "+c.merged+" letters + "+c.skipped+" opted out + "+c.refused+" refused";
+  $("k_rows").textContent=c.contacts;
+  $("k_letters").textContent=c.merged;
+  $("k_lettersd").textContent=st.mode==="send"?(c.sent+" sent · "+c.held+" held for tomorrow"):(c.drafted+" drafts · nothing sent");
+  $("k_skip").textContent=c.skipped;
+  $("k_ref").textContent=c.refused;
+  $("k_refd").textContent=(Math.floor(rc.refusedPctTenths/10)+"."+(rc.refusedPctTenths%10))+"% of rows · line is 10%";
+  var holes=[["draft","Drafted",c.drafted],["sent","Sent",c.sent],["held","Held",c.held],["skip","Skipped",c.skipped],["ref","Refused",c.refused]];
+  $("rack").innerHTML=holes.map(function(h){var n=h[2],pile="",k;for(k=0;k<Math.min(n,40);k++)pile+="<i></i>";
+    return '<div class="hole h-'+h[0]+'"><div class="lab">'+h[1]+'</div><div class="pile" aria-hidden="true">'+pile+'</div><div class="n">'+n+'</div></div>'}).join("");
+  $("tie").textContent=c.contacts+" rows in = "+c.merged+" letters + "+c.skipped+" opted out + "+c.refused+" refused"+(rc.rowsTie?"  ✓ ties":"  ✗ does not tie");
+  var ls=res.letters, shown=showAll?ls:ls.slice(0,6);
+  $("lettersnote").textContent=ls.length?("showing "+shown.length+" of "+ls.length+" · read them before anything moves"):"";
+  $("letters").innerHTML=ls.length?shown.map(function(x){var a=x.action==="DRAFT"?["DRAFTED","blue"]:x.action==="SEND"?["SENT","good"]:["HELD","warn"];
+    return '<article class="lt"><div class="head"><div class="to"><div class="em">'+esc(x.email)+'</div><div class="sub">'+esc(x.subject)+'</div></div><span class="mini-stamp" aria-hidden="true"><span>17</span></span></div>'+
+    '<div class="row"><span>Row '+x.row+'</span><span class="chip '+a[1]+'">'+a[0]+'</span>'+(x.reason?'<span>'+esc(x.reason)+'</span>':'')+'</div>'+
+    '<details><summary>Read the letter</summary><pre>'+esc(x.body)+'</pre></details></article>'}).join(""):'<p class="none">No letters — see the refusals and the log below.</p>';
+  $("showall").hidden=ls.length<=6;$("showall").textContent=showAll?"Show the first six":"Show every letter ("+ls.length+")";
+  $("t_ref").innerHTML=table([{h:"Row",r:1},{h:"Address"},{h:"Reason"}],res.refused.map(function(r){return [r.row,r.email?"<code>"+esc(r.email)+"</code>":'<span class="none" style="padding:0">(blank)</span>',esc(r.reason)]}));
+  $("n_ref").textContent=count(res.refused.length,"row")+" · row number and reason";
+  $("t_skip").innerHTML=table([{h:"Row",r:1},{h:"Address"},{h:"They said"}],res.skipped.map(function(s){return [s.row,"<code>"+esc(s.email)+"</code>","&ldquo;"+esc(s.value)+"&rdquo;"]}));
+  $("n_skip").textContent=count(res.skipped.length,"row")+" · those people asked";
+  $("findings").style.display=res.config.length?"none":"";
+  var lr=logRows(res);
+  $("t_log").innerHTML=table([{h:"Row",r:1},{h:"Outcome"},{h:"Detail"}],lr.map(function(x){return [x.row,'<span class="chip '+OUTCHIP[x.outcome]+'">'+x.outcome+'</span>',esc(x.detail)]}));
+  var checks=[["rows in = letters + opted out + refused",rc.rowsTie],["no unfilled {{field}} in any letter",rc.holes===0],["no two letters share an address",rc.dupOk],["sends within today’s quota",rc.quotaOk],["refused rows ≤ 10%",rc.refusedPctTenths<=100]];
+  if(res.config.length)checks=[["the list and letter line up (config)",false]];
+  $("audit").innerHTML=checks.map(function(k){return '<li class="'+(k[1]?"ok":"up")+'">'+(k[1]?"✓ ":"✗ ")+esc(k[0])+'</li>'}).join("");
+}
+function loaded(which,name,text){
+  var n=Math.max(0,parseCSV(text).filter(function(r){return r.join("").trim()!==""}).length-1);
+  $(which==="C"?"stateC":"stateL").textContent="✓ "+name+" · "+n+" row"+(n===1?"":"s");
+  $(which==="C"?"dropC":"dropL").classList.add("loaded");
+}
+function hook(input,drop,which){
+  function read(f){var rd=new FileReader();rd.onload=function(){if(which==="C")C=rd.result;else L=rd.result;loaded(which,f.name,rd.result);if(C!==null&&L!==null)run(true);};rd.readAsText(f);}
+  $(input).addEventListener("change",function(e){var f=e.target.files[0];if(f)read(f)});
+  ["dragenter","dragover"].forEach(function(ev){$(drop).addEventListener(ev,function(e){e.preventDefault();$(drop).classList.add("over")})});
+  ["dragleave","drop"].forEach(function(ev){$(drop).addEventListener(ev,function(e){e.preventDefault();$(drop).classList.remove("over")})});
+  $(drop).addEventListener("drop",function(e){var f=e.dataTransfer&&e.dataTransfer.files[0];if(f)read(f)});
+}
+hook("fileC","dropC","C");hook("fileL","dropL","L");
+["pasteC","pasteL"].forEach(function(id){$(id).addEventListener("input",function(){if(id==="pasteC")C=null;else L=null;})});
+var SC=$("sample_contacts").textContent.replace(/^\n/,""), SL=$("sample_letter").textContent.replace(/^\n/,"");
+$("loadsample").addEventListener("click",function(){C=SC;L=SL;loaded("C","contacts.csv",C);loaded("L","letter.csv",L);run(true);});
+$("run").addEventListener("click",function(){run(true)});
+["mode","quota","optcol","also","reviewed"].forEach(function(id){$(id).addEventListener("change",function(){if(last)run(false)})});
+$("showall").addEventListener("click",function(){showAll=!showAll;render();});
+$("csv").addEventListener("click",function(){
+  if(!last)return;var rows=[["row","outcome","detail"]].concat(logRows(last.res).map(function(x){return [x.row,x.outcome,x.detail]}));
+  var blob=new Blob([rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(",")}).join("\n")+"\n"],{type:"text/csv"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="merge-log.csv";document.body.appendChild(a);a.click();a.remove();
+});
+$("print").addEventListener("click",function(){document.querySelectorAll(".lt details").forEach(function(d){d.open=true});window.print();});
+$("theme").addEventListener("click",function(){var d=document.documentElement;
+  d.dataset.theme=(d.dataset.theme==="dark"||(!d.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";});
+$("codeview").textContent=$("engine").textContent.replace(/^\n/,"");
+/* hero envelope: the sample, at the default settings, before anyone presses anything */
+try{var r0=computeMerge(buildInput(SC,SL),{mode:"drafts",quota:100,optOutColumn:"Opt Out",alsoRequire:""});envelope(r0,{mode:"drafts"});}catch(e){}
+window.__run=run;
+})();
+</script>
 </body>
 </html>
